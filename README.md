@@ -87,6 +87,21 @@
 - `pflow_sim_story.evl` / `pflow_sim_story.json` — 畜禽养殖磷流模拟（故事版）
 - `pflow_sim_slide.evl` / `pflow_sim_slide.json` — 畜禽养殖磷流模拟（幻灯片版）
 
+### SIMULATION_PACKAGE 兼容导入（envirlab-skill）
+
+除原生 ModelJSON 外，平台也接受 `envirlab-skill` 生成的 `SIMULATION_PACKAGE` JSON（`engine: "SIMULATION_PACKAGE"`，或省略 `engine`/`format`、使用大写元素类型如 `STOCK`、`VARIABLE`、`STATE`、`CONVERTER`、`FLOW`、`LINK`、`TRANSITION` 的模型，包括无 `simulation` 字段的 CLD JSON）。该格式经 `js/ModelJSONConverter.js` 归一化为内部 `InsightMaker-ModelJSON` 后，复用现有 XML 导入链路；浏览器端（`ModelImporter.js`、`FileManager.js`）与 Node.js（`ModelJSON.js` 的 `loadModelJSON`）均可读取，原有 `InsightMaker-ModelJSON` 的导入/导出行为保持不变。
+
+主要映射：
+
+- `simulation` → `Setting` 的时间与求解参数（`RK1`/其它默认 `RK4`、`time_units` 支持秒/分/时/天/周/月/年）；`name` → Setting 名称；`description` 与 `file_notes` 合并写入 `Note`。
+- `engine_settings.globals` → `Macros`；`engine_settings.units` 逐项转换为 `名称<>倍率<>基准单位` 行写入 `Units`。
+- `behavior` / `display` 映射为内部图元属性：初始值/数值/单位、非负约束、滑块范围（`interactive*`）、符号（`symbol`）、触发方式（`trigger`）；`Flow`/`Transition`/`Link` 的 `from`/`to` 按名称解析为 `sourceId`/`targetId`。
+- `Converter` 支持 `input: "TIME"` 或 `input: "ELEMENT"`（后者要求存在从输入元素指向转换器的 `Link`），`data` 的二维表转换为 `x,y; x,y` 文本，`interpolation` 映射为 `Linear`/`None`。
+- `visualizations` 映射为隐藏的 `Display` 图元：`TIME_SERIES` → `Time Series`，`TABLE` → `Tabular`，并保留图元顺序与名称。
+- 缺少坐标时生成确定性回退布局：连接器（Flow/Link/Transition）不占用网格槽位，节点按类型分组排布（Stock → State → Converter → Variable → Display，组内保持文件顺序），首行置于 y=160 以留出工具栏与单端流自由端的空间；单端流的自由端锚定到关联 Stock（±120px，并钳制 y≥20 防止越出画布）。若提供 `display.coordinates`/`size` 或 `from_coordinates`/`to_coordinates` 则优先保留。
+
+当前限制：`scenarios` 会序列化保存在 `Setting.ScenariosList`（并为未覆盖的交互图元补默认值），`Link` 的 `polarity` 会保存在 `Polarity` 属性中；envirlab 尚未原生执行情景或渲染因果关系极性，二者目前作为元数据保留。导入后的模型可通过「文件 → 保存 → InsightMaker.com JSON」反向导出为 `SIMULATION_PACKAGE`：`ModelJSONConverter.toSimulationPackage(modelJSON, name)` 逐字段逆转 `normalize()`，遇到不支持的图元类型会抛出 `ModelJSONError`。
+
 ### XMILE
 
 XMILE 导入使用 xmldom（已内置于 `js/xmldom.js`）进行解析，输出为 InsightMaker XML 后再加载到画布。
@@ -111,6 +126,16 @@ XMILE 导入使用 xmldom（已内置于 `js/xmldom.js`）进行解析，输出�
 ---
 
 ## 修改记录
+
+### 2026-12-22
+
+- **SIMULATION_PACKAGE 兼容导入**：新增 `js/ModelJSONConverter.js` 与 `tests/test_simulation_package.mjs`，自动识别并归一化 `envirlab-skill` 示例格式（含仅含大写元素的 CLD JSON），接入 `ModelJSON.js`、`ModelImporter.js`、`FileManager.js` 和 `index.html`，同时保持 `InsightMaker-ModelJSON` 原有行为。
+- **无头仿真器补强**：`js/SimulationEngine/headless.js` 将 ModelJSON 图元标量属性完整映射为伪 mxCell 属性，并补全 `SolutionAlgorithm`/`Macros` 设置映射，使转换后的状态机、宏、单位及表格转换器示例可直接在 Node.js 中完成仿真验证。
+- **反向导出与保存对话框**：`ModelJSONConverter.toSimulationPackage(modelJSON, name)` 逐字段逆转 `normalize()`；`FileManager.saveModel` 改为四按钮对话框（InsightMaker.com JSON / EVL / 内部 JSON / 取消），并完成浏览器端完整往返验证（导入 → 导出 → 再导入，单元格数一致、零页面错误）。
+- **多行宏导入修复**：`ModelImporter.js` 的 `esc()` 将 `\r`/`\n`/`\t` 转义为 `&#13;`/`&#10;`/`&#9;`，修复多行 `engine_settings.globals` 宏被 XML 属性值归一化折叠成一行、再被 `#` 注释规则整行吞掉，导致运行时「变量或函数不存在」的问题（多行 `Note` 拼接同样受益）。
+- **导入布局优化**：回退布局跳过连接器、节点按类型分组（Stock 居首）、加大顶部留白，单端流自由端钳制在画布内；`headless.js` 的 `_createPseudoCell` 对只有 `sourcePoint` 而无 `x/y` 的连接器几何做 null-safe 处理。
+- **仿真错误诊断**：`Modeler.js` 的 `checkErr` 改为将 `errOut.error` 传播到 `err.msg`（与其上方错误分支一致），回归测试断言传播一致性。
+- **其他修复**：`ChartRenderer` 为 `legendPosition` 属性补 null 防护（属性缺失时不再报错）；`Functions.js` 的 `FindNearby` 距离比较先将参数 `toNum()` 转换，避免对象/单位不匹配导致比较失效（`tests/test_findnearby.js`）。
 
 ### 2026-05-24
 

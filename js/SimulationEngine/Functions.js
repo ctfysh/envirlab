@@ -599,10 +599,11 @@ functionLoaders.push(function(){
 		
 		
 		var res = [];
+		var distLimit = x[2].toNum();
 		for(var i = 0; i < population.length(); i++){
 			var item = agent(population.items[i]);
 			if(item !== a){
-				if( lessThanEq(distance(loc, item), x[2]) ){
+				if( lessThanEq(distance(loc, item), distLimit) ){
 					res.push(item);
 				}
 			}

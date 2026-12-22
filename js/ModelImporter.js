@@ -96,6 +96,11 @@ function showInsertModelWindow(pt) {
 // ========================================================================
 
 function modelJSONToInsightMakerXML(json) {
+	if (typeof ModelJSONConverter !== "undefined") {
+		json = ModelJSONConverter.normalize(json);
+	} else if (!json || json.format !== "InsightMaker-ModelJSON") {
+		throw new Error("Unsupported format: " + (json && json.format));
+	}
 	if (json.format !== "InsightMaker-ModelJSON") {
 		throw new Error("Unsupported format: " + json.format);
 	}
@@ -107,7 +112,12 @@ function modelJSONToInsightMakerXML(json) {
 			.replace(/"/g, '&quot;')
 			.replace(/'/g, '&apos;')
 			.replace(/</g, '&lt;')
-			.replace(/>/g, '&gt;');
+			.replace(/>/g, '&gt;')
+			// XML attribute-value normalization collapses literal CR/LF/TAB to
+			// spaces on parse; escape them so multi-line macros/notes survive.
+			.replace(/\r/g, '&#13;')
+			.replace(/\n/g, '&#10;')
+			.replace(/\t/g, '&#9;');
 	}
 
 	var mxCellAttrMap = { parent: true, style: true, vertex: true, edge: true,

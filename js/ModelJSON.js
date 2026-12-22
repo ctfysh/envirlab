@@ -21,6 +21,17 @@ function resolveDOMParser() {
 }
 
 /**
+ * Resolve the shared ModelJSONConverter in both browser and Node.js.
+ */
+function getModelJSONConverter() {
+  if (typeof ModelJSONConverter !== "undefined") return ModelJSONConverter;
+  if (typeof require !== "undefined") {
+    return require("./ModelJSONConverter.js");
+  }
+  throw new Error("ModelJSONConverter is not available in this environment.");
+}
+
+/**
  * ModelJSON.js — .evl ↔ JSON round-trip serialization for Insight Maker models.
  *
  * Public API:
@@ -455,6 +466,9 @@ function toModelJSON(model) {
 // ========================================================================
 
 function loadModelJSON(json) {
+  // Accept both InsightMaker-ModelJSON and SIMULATION_PACKAGE (normalised first)
+  json = getModelJSONConverter().normalize(json);
+
   // Check format
   if (json.format !== "InsightMaker-ModelJSON") {
     throw new Error("Unsupported format: " + json.format);

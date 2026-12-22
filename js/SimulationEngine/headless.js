@@ -478,11 +478,12 @@ function _createPseudoCell(jsonElement) {
 		'value': jsonElement.value || '',
 		'type': jsonElement.type || '',
 		'InitialValue': jsonElement.InitialValue || '',
-		'width': jsonElement.geometry ? String(jsonElement.geometry.width) : '100',
-		'height': jsonElement.geometry ? String(jsonElement.geometry.height) : '40',
-		'x': jsonElement.geometry ? String(jsonElement.geometry.x) : '0',
-		'y': jsonElement.geometry ? String(jsonElement.geometry.y) : '0',
-		'units': jsonElement.units || '',
+		'width': jsonElement.geometry && jsonElement.geometry.width != null ? String(jsonElement.geometry.width) : '100',
+		'height': jsonElement.geometry && jsonElement.geometry.height != null ? String(jsonElement.geometry.height) : '40',
+		'x': jsonElement.geometry && jsonElement.geometry.x != null ? String(jsonElement.geometry.x) : '0',
+		'y': jsonElement.geometry && jsonElement.geometry.y != null ? String(jsonElement.geometry.y) : '0',
+		'Units': jsonElement.Units || '',
+		'units': jsonElement.units || jsonElement.Units || '',
 		'constraints': jsonElement.constraints || '',
 		'note': jsonElement.note || '',
 		'Min': jsonElement.Min || '',
@@ -524,6 +525,17 @@ function _createPseudoCell(jsonElement) {
 		'FlowRate': jsonElement.FlowRate || ''
 	};
 
+	// Mirror every scalar ModelJSON attribute onto the pseudo-cell, since the
+	// simulation engine reads native XML attribute names such as Active,
+	// Trigger, Value, Residency, StockMode, Units, MaxConstraint, etc.
+	for (var key in jsonElement) {
+		if (!Object.prototype.hasOwnProperty.call(jsonElement, key)) continue;
+		if (key === 'geometry' || key === 'sourceId' || key === 'targetId') continue;
+		var val = jsonElement[key];
+		if (val === undefined || val === null || typeof val === 'object' || typeof val === 'function') continue;
+		attrMap[key] = String(val);
+	}
+
 	return {
 		id: jsonElement.id || '0',
 		value: { nodeName: jsonElement.type || '' },
@@ -534,7 +546,7 @@ function _createPseudoCell(jsonElement) {
 			attrMap[name] = String(val);
 		},
 		isVertex: function() { return true; },
-		isEdge: function() { return !!jsonElement.sourceId; },
+		isEdge: function() { return !!(jsonElement.sourceId || jsonElement.targetId); },
 		source: jsonElement.sourceId ? (_modelLookup && _modelLookup[jsonElement.sourceId] || { id: jsonElement.sourceId, getAttribute: function() { return null; }, value: { nodeName: '' } }) : null,
 		target: jsonElement.targetId ? (_modelLookup && _modelLookup[jsonElement.targetId] || { id: jsonElement.targetId, getAttribute: function() { return null; }, value: { nodeName: '' } }) : null
 	};
@@ -611,10 +623,11 @@ function runSimulationHeadless(modelJSON, overrides) {
 		'TimeStart': rawSettings.TimeStart || '0',
 		'TimeStep': rawSettings.TimeStep || '1',
 		'TimePause': rawSettings.TimePause || rawSettings.PauseInterval || '0',
-		'SolutionAlgorithm': rawSettings.Algorithm || 'Euler',
+		'SolutionAlgorithm': rawSettings.SolutionAlgorithm || rawSettings.Algorithm || 'Euler',
 		'StrictUnits': rawSettings.StrictUnits || 'false',
 		'StrictAgentResolution': rawSettings.StrictAgentResolution || 'false',
 		'Units': rawSettings.Units || '',
+		'Macros': rawSettings.Macros,
 		'RKOrder': rawSettings.RKOrder || '1',
 		'StrictLinks': rawSettings.StrictLinks || 'false'
 	};

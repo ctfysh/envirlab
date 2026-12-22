@@ -226,19 +226,22 @@ var FileManagerWeb = new function() {
 		Ext.MessageBox.show({
 			title: getText('保存格式'),
 			msg: getText('请选择保存格式：'),
-			buttons: Ext.MessageBox.YESNO,
+			buttons: 15,
 			buttonText: {
+				ok: getText('InsightMaker.com JSON (.json)'),
 				yes: getText('EVL (.evl) 文件'),
-				no: getText('JSON (.json) 文件')
+				no: getText('JSON (.json) 文件'),
+				cancel: getText('取消')
 			},
 			icon: Ext.MessageBox.QUESTION,
 			fn: function(btn) {
 				if (btn == 'cancel') {
 					return;
 				}
-				var isJson = (btn == 'no');
-				var formatLabel = isJson ? 'JSON (.json)' : 'EVL (.evl)';
-				var extension = isJson ? '.json' : '.evl';
+				var format = btn == 'ok' ? 'simulation_package' : (btn == 'no' ? 'modeljson' : 'evl');
+				var formatLabel = format == 'simulation_package' ? 'InsightMaker.com JSON (.json)'
+					: (format == 'modeljson' ? 'JSON (.json)' : 'EVL (.evl)');
+				var extension = format == 'evl' ? '.evl' : '.json';
 				
 				Ext.MessageBox.prompt(
 					getText('模型名称'),
@@ -249,10 +252,15 @@ var FileManagerWeb = new function() {
 						}
 						if (btn2 == 'ok') {
 							try {
+								var baseName = model_name;
 								model_name = appendFileExtension(model_name, extension);
 								self.set_filename(model_name);
 								
-								if (isJson) {
+								if (format == 'simulation_package') {
+									var modelJSON = JSON.parse(getModelJSONData());
+									var packageJSON = ModelJSONConverter.toSimulationPackage(modelJSON, baseName);
+									downloadFile(model_name, JSON.stringify(packageJSON, null, 2), "application/json");
+								} else if (format == 'modeljson') {
 									var json_data = getModelJSONData();
 									downloadFile(model_name, json_data, "application/json");
 								} else {
@@ -284,7 +292,10 @@ var FileManagerWeb = new function() {
 				try {
 					if (content.charAt(0) === '{') {
 						var json = JSON.parse(content);
-						if (json.format === "InsightMaker-ModelJSON") {
+						var detectedFormat = (typeof ModelJSONConverter !== "undefined")
+							? ModelJSONConverter.detectFormat(json)
+							: (json && json.format === "InsightMaker-ModelJSON" ? "InsightMaker-ModelJSON" : null);
+						if (detectedFormat) {
 							var xml = modelJSONToInsightMakerXML(json);
 							importMXGraph(xml);
 							if (typeof showNotification === 'function') {

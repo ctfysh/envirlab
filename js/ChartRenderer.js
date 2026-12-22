@@ -855,7 +855,7 @@ function renderDisplay(display, displayInformation) {
 			series: displaySeries
 		};
 
-		if (display.getAttribute('legendPosition') != "None") {
+		if (display.getAttribute('legendPosition') && display.getAttribute('legendPosition') != "None") {
 
 			chart.legend = {
 				docked: display.getAttribute('legendPosition') == "Automatic" ? (primitives.length > 4 ? 'right' : 'top') : display.getAttribute('legendPosition').toLowerCase()
@@ -1005,7 +1005,7 @@ function renderDisplay(display, displayInformation) {
 
 			flex: 1,
 			interactions: ['crosszoom', 'itemhighlight'],
-			legend: display.getAttribute('legendPosition') == "None" ? false : {
+			legend: (!display.getAttribute('legendPosition') || display.getAttribute('legendPosition') == "None") ? false : {
 				docked: display.getAttribute('legendPosition') == "Automatic" ? (seriesBase.length > 4 ? 'right' : 'top') : display.getAttribute('legendPosition').toLowerCase()
 			},
 			animation: false,

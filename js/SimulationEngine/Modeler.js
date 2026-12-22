@@ -53,7 +53,7 @@ function checkErr(err, config, results) {
 				msg: errOut.error
 			};
 		} else {
-			err.msg = errOut.msg;
+			err.msg = errOut.error;
 		}
 	}
 

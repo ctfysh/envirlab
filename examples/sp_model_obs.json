@@ -1,0 +1,458 @@
+{
+  "format": "InsightMaker-ModelJSON",
+  "version": 1,
+  "setting": {
+    "type": "Setting",
+    "id": "2",
+    "Note": "",
+    "Version": "36",
+    "Throttle": "-1",
+    "TimeLength": "15",
+    "TimeStart": "0",
+    "TimeStep": "0.1",
+    "TimeUnits": "Days",
+    "Units": "",
+    "SolutionAlgorithm": "RK1",
+    "BackgroundColor": "white",
+    "Macros": "",
+    "SensitivityPrimitives": "",
+    "SensitivityRuns": "50",
+    "SensitivityBounds": "50, 80, 95, 100",
+    "SensitivityShowRuns": "false",
+    "StrictUnits": "true",
+    "StrictLinks": "true",
+    "StrictAgentResolution": "true",
+    "StyleSheet": "{}",
+    "visible": "0",
+    "geometry": {
+      "x": 20,
+      "y": 20,
+      "width": 80,
+      "height": 40
+    }
+  },
+  "elements": [
+    {
+      "type": "Display",
+      "id": "3",
+      "name": "默认显示",
+      "Note": "",
+      "Type": "Time Series",
+      "xAxis": "时间 (%u)",
+      "yAxis": "",
+      "yAxis2": "",
+      "showMarkers": "false",
+      "showLines": "true",
+      "showArea": "false",
+      "ThreeDimensional": "false",
+      "Primitives": "4,7,20",
+      "Primitives2": "",
+      "AutoAddPrimitives": "true",
+      "ScatterplotOrder": "X Primitive, Y Primitive",
+      "Image": "Display",
+      "FlipHorizontal": "false",
+      "FlipVertical": "false",
+      "LabelPosition": "Bottom",
+      "legendPosition": "Automatic",
+      "style": "roundImage;image=./images/DisplayFull.png;",
+      "visible": "0",
+      "geometry": {
+        "x": 50,
+        "y": 20,
+        "width": 64,
+        "height": 64
+      }
+    },
+    {
+      "type": "Stock",
+      "id": "4",
+      "name": "BOD",
+      "Note": "",
+      "InitialValue": "47.4",
+      "StockMode": "Store",
+      "Delay": "10",
+      "Volume": "100",
+      "NonNegative": "false",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "false",
+      "SliderMax": "100",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "Image": "None",
+      "FlipHorizontal": "false",
+      "FlipVertical": "false",
+      "LabelPosition": "Middle",
+      "oldId": "4",
+      "style": "stock",
+      "geometry": {
+        "x": 390,
+        "y": 160,
+        "width": 100,
+        "height": 40
+      }
+    },
+    {
+      "type": "Flow",
+      "id": "5",
+      "name": "BODout",
+      "Note": "",
+      "FlowRate": "[k1]*[BOD]",
+      "OnlyPositive": "true",
+      "TimeIndependent": "false",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "false",
+      "SliderMax": "100",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "oldId": "5",
+      "style": "flow",
+      "sourceId": "4",
+      "geometry": {
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": null,
+          "y": 100
+        },
+        "targetPoint": {
+          "x": 630,
+          "y": 180
+        }
+      }
+    },
+    {
+      "type": "Stock",
+      "id": "7",
+      "name": "DO",
+      "Note": "",
+      "InitialValue": "7.33",
+      "StockMode": "Store",
+      "Delay": "10",
+      "Volume": "100",
+      "NonNegative": "false",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "false",
+      "SliderMax": "100",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "Image": "None",
+      "FlipHorizontal": "false",
+      "FlipVertical": "false",
+      "LabelPosition": "Middle",
+      "oldId": "7",
+      "style": "stock",
+      "geometry": {
+        "x": 385,
+        "y": 320,
+        "width": 100,
+        "height": 40
+      }
+    },
+    {
+      "type": "Flow",
+      "id": "8",
+      "name": "DOout",
+      "Note": "",
+      "FlowRate": "[k1]*[BOD]",
+      "OnlyPositive": "true",
+      "TimeIndependent": "false",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "false",
+      "SliderMax": "100",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "oldId": "8",
+      "style": "flow",
+      "sourceId": "7",
+      "geometry": {
+        "x": -5,
+        "y": 160,
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": -5,
+          "y": 260
+        },
+        "targetPoint": {
+          "x": 625,
+          "y": 340
+        }
+      }
+    },
+    {
+      "type": "Flow",
+      "id": "9",
+      "name": "DOin",
+      "Note": "",
+      "FlowRate": "[k2]*([DOsat]-[DO])",
+      "OnlyPositive": "true",
+      "TimeIndependent": "false",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "false",
+      "SliderMax": "100",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "oldId": "9",
+      "style": "flow",
+      "targetId": "7",
+      "geometry": {
+        "x": -5,
+        "y": 160,
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": 255,
+          "y": 340
+        },
+        "targetPoint": {
+          "x": -5,
+          "y": 260
+        }
+      }
+    },
+    {
+      "type": "Variable",
+      "id": "10",
+      "name": "DOsat",
+      "Note": "",
+      "Equation": "8.38",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "false",
+      "SliderMax": "100",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "Image": "None",
+      "FlipHorizontal": "false",
+      "FlipVertical": "false",
+      "LabelPosition": "Middle",
+      "oldId": "10",
+      "style": "variable",
+      "geometry": {
+        "x": 450,
+        "y": 420,
+        "width": 120,
+        "height": 50
+      }
+    },
+    {
+      "type": "Variable",
+      "id": "11",
+      "name": "k2",
+      "Note": "",
+      "Equation": "3.315",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "true",
+      "SliderMax": "10",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "Image": "None",
+      "FlipHorizontal": "false",
+      "FlipVertical": "false",
+      "LabelPosition": "Middle",
+      "oldId": "11",
+      "style": "variable",
+      "geometry": {
+        "x": 230,
+        "y": 420,
+        "width": 120,
+        "height": 50
+      }
+    },
+    {
+      "type": "Variable",
+      "id": "13",
+      "name": "k1",
+      "Note": "",
+      "Equation": "0.289",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "true",
+      "SliderMax": "1",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "Image": "None",
+      "FlipHorizontal": "false",
+      "FlipVertical": "false",
+      "LabelPosition": "Middle",
+      "oldId": "13",
+      "style": "variable",
+      "geometry": {
+        "x": 560,
+        "y": 230,
+        "width": 120,
+        "height": 50
+      }
+    },
+    {
+      "type": "Link",
+      "id": "15",
+      "name": "Link",
+      "Note": "",
+      "BiDirectional": "false",
+      "style": "link",
+      "sourceId": "13",
+      "targetId": "5",
+      "geometry": {
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": null,
+          "y": 100
+        },
+        "targetPoint": {
+          "x": 100,
+          "y": null
+        }
+      }
+    },
+    {
+      "type": "Link",
+      "id": "16",
+      "name": "Link",
+      "Note": "",
+      "BiDirectional": "false",
+      "style": "link",
+      "sourceId": "4",
+      "targetId": "8",
+      "geometry": {
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": null,
+          "y": 100
+        },
+        "targetPoint": {
+          "x": 100,
+          "y": null
+        }
+      }
+    },
+    {
+      "type": "Link",
+      "id": "17",
+      "name": "Link",
+      "Note": "",
+      "BiDirectional": "false",
+      "style": "link",
+      "sourceId": "13",
+      "targetId": "8",
+      "geometry": {
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": null,
+          "y": 100
+        },
+        "targetPoint": {
+          "x": 560,
+          "y": 350
+        }
+      }
+    },
+    {
+      "type": "Link",
+      "id": "18",
+      "name": "Link",
+      "Note": "",
+      "BiDirectional": "false",
+      "style": "link",
+      "sourceId": "11",
+      "targetId": "9",
+      "geometry": {
+        "x": -7.09,
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": -7.09,
+          "y": 100
+        },
+        "targetPoint": {
+          "x": 92.91,
+          "y": null
+        }
+      }
+    },
+    {
+      "type": "Link",
+      "id": "19",
+      "name": "Link",
+      "Note": "",
+      "BiDirectional": "false",
+      "style": "link",
+      "sourceId": "10",
+      "targetId": "9",
+      "geometry": {
+        "width": 100,
+        "height": 100,
+        "sourcePoint": {
+          "x": null,
+          "y": 100
+        },
+        "targetPoint": {
+          "x": 100,
+          "y": null
+        }
+      }
+    },
+    {
+      "type": "Converter",
+      "id": "20",
+      "name": "DOobs",
+      "Note": "",
+      "Source": "Time",
+      "Data": "0,7.33; 0.1,6.45; 0.4,5.25; 0.8,5.12; 1,5.1; 1.5,5.42; 2,5.85; 3,6.45; 4,7; 8,7.92; 15,8.3",
+      "Interpolation": "Linear",
+      "Units": "Unitless",
+      "MaxConstraintUsed": "false",
+      "MinConstraintUsed": "false",
+      "MaxConstraint": "100",
+      "MinConstraint": "0",
+      "ShowSlider": "false",
+      "SliderMax": "100",
+      "SliderMin": "0",
+      "SliderStep": "",
+      "Image": "None",
+      "FlipHorizontal": "false",
+      "FlipVertical": "false",
+      "LabelPosition": "Middle",
+      "style": "converter",
+      "geometry": {
+        "x": 200,
+        "y": 155,
+        "width": 120,
+        "height": 50
+      }
+    }
+  ]
+}
