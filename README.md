@@ -136,6 +136,7 @@ XMILE 导入使用 xmldom（已内置于 `js/xmldom.js`）进行解析，输出�
 - **导入布局优化**：回退布局跳过连接器、节点按类型分组（Stock 居首）、加大顶部留白，单端流自由端钳制在画布内；`headless.js` 的 `_createPseudoCell` 对只有 `sourcePoint` 而无 `x/y` 的连接器几何做 null-safe 处理。
 - **仿真错误诊断**：`Modeler.js` 的 `checkErr` 改为将 `errOut.error` 传播到 `err.msg`（与其上方错误分支一致），回归测试断言传播一致性。
 - **其他修复**：`ChartRenderer` 为 `legendPosition` 属性补 null 防护（属性缺失时不再报错）；`Functions.js` 的 `FindNearby` 距离比较先将参数 `toNum()` 转换，避免对象/单位不匹配导致比较失效（`tests/test_findnearby.js`）。
+- **反向导出 LINK 泄漏修复**：`toSimulationPackage` 中 `var behavior` 因变量提升在迭代间不重置，无 `Polarity` 的 LINK 分支未重新赋值，导致其继承上一个图元（常为 Flow）的 `behavior` 对象并被追加 `units`，导出文件被 InsightMaker.com 判为「LINK 的 behavior 含非法属性 value/non_negative/units」。现 LINK 分支总是新建 `behavior` 对象且仅写 `polarity`，且不再为 LINK 追加 `units`；新增按类型 behavior 键白名单的回归测试（`tests/test_simulation_package.mjs`，45/45）。
 
 ### 2026-05-24
 

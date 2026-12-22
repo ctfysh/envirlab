@@ -1028,14 +1028,22 @@ var ModelJSONConverter = (function () {
 			} else if (packageType === "LINK") {
 				outEl.from = endpointName(el.sourceId, label);
 				outEl.to = endpointName(el.targetId, label);
+				// Always assign: `var behavior` is hoisted, so skipping the
+				// assignment for polarity-less links would leak the previous
+				// element's behavior object into this link (InsightMaker
+				// rejects LINK behavior properties other than "polarity").
+				behavior = {};
 				if (el.Polarity !== undefined && el.Polarity !== null && String(el.Polarity) !== "") {
-					behavior = { polarity: String(el.Polarity) };
+					behavior.polarity = String(el.Polarity);
 				}
 			}
 
 			if (behavior !== undefined) {
-				var units = behaviorUnits(el);
-				if (units !== undefined) behavior.units = units;
+				// LINK behavior allows only "polarity" — never append units.
+				if (packageType !== "LINK") {
+					var units = behaviorUnits(el);
+					if (units !== undefined) behavior.units = units;
+				}
 				outEl.behavior = behavior;
 			}
 			var display = displayOf(el);

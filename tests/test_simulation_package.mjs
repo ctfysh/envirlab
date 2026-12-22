@@ -960,7 +960,102 @@ if (hasSkillExamples) {
 		assertEqual(kg.base, "grams");
 		assertEqual(out.simulation.time_units, "SECONDS");
 	});
+
+	// Regression: InsightMaker.com rejects any behavior property outside the
+	// per-type allow-list ("Allowed properties are: \"polarity\"." for LINKs).
+	// A hoisted `var behavior` plus the polarity-less LINK branch skipping its
+	// assignment leaked the previous element's behavior object into every LINK.
+	var LINK_ALLOWED_BEHAVIOR_KEYS = {
+		STOCK: ["initial_value", "non_negative", "units"],
+		VARIABLE: ["value", "units"],
+		FLOW: ["value", "non_negative", "units"],
+		LINK: ["polarity"],
+		CONVERTER: ["input", "input_element", "interpolation", "data", "units"],
+		STATE: ["initial_value"],
+		TRANSITION: ["trigger", "value"]
+	};
+
+	function assertBehaviorKeysConform(out, label) {
+		out.elements.forEach(function (el) {
+			var allowed = LINK_ALLOWED_BEHAVIOR_KEYS[el.type];
+			assert(allowed, label + ": unknown element type " + el.type);
+			if (!hasOwnProp(el, "behavior")) return;
+			Object.keys(el.behavior).forEach(function (key) {
+				assert(allowed.indexOf(key) !== -1,
+					label + ": " + el.type + " \"" + (el.name || "?") + "\" behavior carries invalid property \"" + key +
+					"\" (allowed: " + allowed.join(", ") + ")");
+			});
+		});
+	}
+
+	test("toSimulationPackage LINK behavior carries only polarity (pendulum regression)", function () {
+		var pkg = readExample("pendulum.json");
+		var modelJSON = ModelJSONConverter.normalize(pkg);
+		var out = ModelJSONConverter.toSimulationPackage(modelJSON, "Pendulum");
+
+		var links = out.elements.filter(function (el) { return el.type === "LINK"; });
+		assertEqual(links.length, 5, "expected 5 links in the exported pendulum");
+
+		links.forEach(function (link, idx) {
+			assert(hasOwnProp(link, "behavior"), "LINK #" + idx + " is missing its behavior object");
+			Object.keys(link.behavior).forEach(function (key) {
+				assertEqual(key, "polarity",
+					"LINK #" + idx + " behavior carries invalid property \"" + key +
+					"\" (InsightMaker only allows \"polarity\" on LINKs)");
+			});
+		});
+
+		// The leak made every polarity-less link share one behavior object by
+		// reference with the preceding flow; guard against that too.
+		var behaviors = [];
+		out.elements.forEach(function (el) {
+			if (hasOwnProp(el, "behavior")) behaviors.push(el.behavior);
+		});
+		var unique = behaviors.filter(function (b, i) { return behaviors.indexOf(b) === i; });
+		assertEqual(unique.length, behaviors.length,
+			"exported elements share behavior objects by reference (stale leak)");
+
+		assertBehaviorKeysConform(out, "pendulum");
+	});
+
+	test("toSimulationPackage behavior keys conform to the spec for every example", function () {
+		["pendulum.json", "predator_prey.json", "population.json", "disease.json", "bathtub.json", "cld.json"].forEach(function (name) {
+			var pkg = readExample(name);
+			var modelJSON = ModelJSONConverter.normalize(pkg);
+			var out = ModelJSONConverter.toSimulationPackage(modelJSON, "Export " + name);
+			assertBehaviorKeysConform(out, name);
+		});
+	});
 }
+
+test("toSimulationPackage does not leak a previous element's behavior into LINKs", function () {
+	var pkg = {
+		engine: "SIMULATION_PACKAGE",
+		name: "Leak Probe",
+		simulation: { algorithm: "RK1", time_start: 0, time_length: 1, time_step: 0.5 },
+		elements: [
+			{ type: "VARIABLE", name: "Speed", behavior: { value: 5, units: "m/s" } },
+			{ type: "STOCK", name: "Box", behavior: { initial_value: 10, units: "m" } },
+			{ type: "FLOW", name: "In", from: null, to: "Box", behavior: { value: "[Speed]", units: "m/s" } },
+			{ type: "LINK", from: "Speed", to: "In" },
+			{ type: "LINK", name: "Loop", from: "Box", to: "Speed", behavior: { polarity: "NEGATIVE" } }
+		]
+	};
+	var modelJSON = ModelJSONConverter.normalize(pkg);
+	var out = ModelJSONConverter.toSimulationPackage(modelJSON, "Leak Probe");
+	var links = out.elements.filter(function (el) { return el.type === "LINK"; });
+	assertEqual(links.length, 2, "expected both links to survive the round-trip");
+
+	var bare = links[0];
+	assert(hasOwnProp(bare, "behavior"), "polarity-less link lost its behavior object");
+	assertEqual(Object.keys(bare.behavior).length, 0,
+		"polarity-less link behavior must be empty, got " + JSON.stringify(bare.behavior));
+
+	var polar = links[1];
+	assertEqual(polar.behavior.polarity, "NEGATIVE");
+	assertEqual(Object.keys(polar.behavior).length, 1,
+		"polar link behavior must contain only polarity, got " + JSON.stringify(polar.behavior));
+});
 
 test("toSimulationPackage fails on unsupported element types", function () {
 	var modelJSON = {
